@@ -38,7 +38,7 @@ export function SearchField({
         onChange={(event) => onChange(event.target.value)}
         placeholder={placeholder}
         className={clsx(
-          "focus:ring-brand-600 dark:focus:ring-brand-400 block w-full rounded-lg bg-white pr-3 font-mono disabled:cursor-not-allowed disabled:opacity-60 text-zinc-900 shadow-xs ring-1 ring-zinc-300 ring-inset placeholder:text-zinc-400 focus:ring-2 focus:outline-none dark:bg-white/5 dark:text-white dark:ring-white/10",
+          "focus:ring-brand-600 dark:focus:ring-brand-400 block w-full rounded-lg bg-white pr-3 font-mono text-zinc-900 shadow-xs ring-1 ring-zinc-300 ring-inset placeholder:text-zinc-400 focus:ring-2 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60 dark:bg-white/5 dark:text-white dark:ring-white/10",
           size === "sm" && "py-1 pl-9 text-xs",
           size === "md" && "py-1.5 pl-9 text-sm",
           size === "lg" && "py-2.5 pl-10 text-base",
