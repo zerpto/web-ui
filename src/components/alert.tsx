@@ -1,4 +1,8 @@
-import { ExclamationTriangleIcon, InformationCircleIcon } from "@heroicons/react/20/solid";
+import {
+  CheckCircleIcon,
+  ExclamationTriangleIcon,
+  InformationCircleIcon,
+} from "@heroicons/react/20/solid";
 import clsx from "clsx";
 
 const tones = {
@@ -8,11 +12,18 @@ const tones = {
       "bg-danger-50 text-danger-800 ring-danger-200 dark:bg-danger-500/10 dark:text-danger-300 dark:ring-danger-500/20",
     iconClassName: "text-danger-600 dark:text-danger-400",
   },
-  // Neutral on purpose: a red (brand) info banner would read as an error.
+  // Brand-tinted: information, distinct from both errors (red) and success (green).
   info: {
     icon: InformationCircleIcon,
     className:
-      "bg-zinc-50 text-zinc-700 ring-zinc-200 dark:bg-white/5 dark:text-zinc-300 dark:ring-white/10",
+      "bg-brand-50 text-brand-900 ring-brand-200 dark:bg-brand-500/10 dark:text-brand-100 dark:ring-brand-500/25",
+    iconClassName: "text-brand-600 dark:text-brand-400",
+  },
+  // Something the user did worked (saved, created). Prefer a toast for short confirmations.
+  success: {
+    icon: CheckCircleIcon,
+    className:
+      "bg-accent-50 text-accent-900 ring-accent-200 dark:bg-accent-500/10 dark:text-accent-100 dark:ring-accent-500/25",
     iconClassName: "text-accent-600 dark:text-accent-400",
   },
 };

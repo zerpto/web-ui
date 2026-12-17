@@ -4,6 +4,7 @@ import { Menu, MenuButton, MenuItem, MenuItems } from "@headlessui/react";
 import { EllipsisHorizontalIcon } from "@heroicons/react/20/solid";
 import clsx from "clsx";
 import { useUi } from "../provider";
+import { buttonStyles } from "./button-styles";
 
 export type RowMenuItem = {
   label: string;
@@ -13,8 +14,20 @@ export type RowMenuItem = {
   hidden?: boolean;
 };
 
-/** "…" actions menu for a table row or card header. Renders nothing when every item is hidden. */
-export function RowMenu({ items, label }: { items: RowMenuItem[]; label?: string }) {
+/**
+ * "…" actions menu for a table row or card header. Renders nothing when every item is hidden.
+ * `variant="button"` draws the trigger as a secondary button, for a page header's action row
+ * (rarely used or destructive actions beside the primary one).
+ */
+export function RowMenu({
+  items,
+  label,
+  variant = "row",
+}: {
+  items: RowMenuItem[];
+  label?: string;
+  variant?: "row" | "button";
+}) {
   const { messages } = useUi();
   const visible = items.filter((item) => !item.hidden);
   if (visible.length === 0) return null;
@@ -23,7 +36,12 @@ export function RowMenu({ items, label }: { items: RowMenuItem[]; label?: string
     <Menu>
       <MenuButton
         aria-label={label ?? messages.actions}
-        className="data-focus:outline-brand-600 rounded-lg px-1.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 focus:outline-none data-focus:outline-2 dark:hover:bg-white/10 dark:hover:text-zinc-200"
+        title={variant === "button" ? (label ?? messages.actions) : undefined}
+        className={
+          variant === "button"
+            ? buttonStyles("secondary", "px-2!")
+            : "data-focus:outline-brand-600 rounded-lg px-1.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 focus:outline-none data-focus:outline-2 dark:hover:bg-white/10 dark:hover:text-zinc-200"
+        }
       >
         <EllipsisHorizontalIcon aria-hidden="true" className="size-5" />
       </MenuButton>

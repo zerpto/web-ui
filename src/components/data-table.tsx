@@ -10,9 +10,16 @@ import {
 } from "@heroicons/react/16/solid";
 import clsx from "clsx";
 import { useState } from "react";
+import {
+  frozenBody,
+  frozenEdge,
+  frozenHead as frozenHeadAttr,
+  useScrolledMarker,
+} from "./frozen-column";
 import { useUi } from "../provider";
 import { Button } from "./button";
 import { QueryError, TableSkeleton } from "./page";
+import type { FieldSize } from "./field-size";
 import { SearchField } from "./search-field";
 
 export type Column<T> = {
@@ -28,6 +35,13 @@ export type Column<T> = {
   sortable?: boolean;
   /** Shrinks the column to its content (e.g. a checkbox) instead of an even share of the row. */
   narrow?: boolean;
+  /**
+   * Pins the column just right of the sidebar (from `sm` up) while the others scroll sideways under
+   * it, and on under the frosted sidebar. Only the first column can be frozen; the selection
+   * checkbox, when there is one, is pinned with it. A frozen cell has an opaque background, so a
+   * `rowClassName` background does not show in it.
+   */
+  frozen?: boolean;
 };
 
 /** One column's sort state. */
@@ -52,11 +66,11 @@ export type TableList<T> = {
 export const tableStyles = {
   table: "min-w-full divide-y divide-zinc-200 text-[13px] dark:divide-white/10",
   thead:
-    "bg-zinc-50 text-left text-xs font-medium text-zinc-500 dark:bg-white/5 dark:text-zinc-400",
+    "bg-zinc-50 text-left text-xs font-medium text-zinc-600 dark:bg-white/5 dark:text-zinc-400",
   tbody: "divide-y-0 [&>tr:nth-child(odd)]:bg-zinc-50 dark:[&>tr:nth-child(odd)]:bg-white/[0.02]",
   row: "hover:!bg-zinc-100 dark:hover:!bg-white/[0.06]",
   th: "px-3 py-2 whitespace-nowrap first:pl-(--row-start) last:pr-(--gutter)",
-  td: "px-3 py-1 whitespace-nowrap first:pl-(--row-start) last:pr-(--gutter)",
+  td: "px-3 py-1 whitespace-nowrap tabular-nums first:pl-(--row-start) last:pr-(--gutter)",
 };
 
 /**
@@ -71,7 +85,11 @@ export function TableFrame({
   children: React.ReactNode;
   className?: string;
 }) {
-  return <div className={clsx("bg-white dark:bg-white/5", className)}>{children}</div>;
+  return (
+    <div className={clsx("rounded-b-[inherit] bg-white dark:bg-white/5", className)}>
+      {children}
+    </div>
+  );
 }
 
 const hide = {
@@ -138,6 +156,8 @@ export function DataTable<T>({
   searchValue,
   onSearchChange,
   searchPlaceholder,
+  searchSize = "md",
+  searchDisabled,
   searchLabel,
   actions,
   filters,
@@ -180,6 +200,10 @@ export function DataTable<T>({
   /** Called as the user types in the built-in search field. */
   onSearchChange?: (value: string) => void;
   searchPlaceholder?: string;
+  /** Size of the built-in search field; default `md`. */
+  searchSize?: FieldSize;
+  /** Draws the built-in search greyed out, for a list that cannot be searched yet. */
+  searchDisabled?: boolean;
   /** Accessible label for the built-in search field; defaults to "Search". */
   searchLabel?: string;
   /** Action buttons rendered on the right of the top bar. */
@@ -201,6 +225,8 @@ export function DataTable<T>({
         onChange={onSearchChange ?? (() => {})}
         placeholder={searchPlaceholder ?? messages.search}
         label={searchLabel ?? messages.search}
+        size={searchSize}
+        disabled={searchDisabled}
       />
     ) : undefined);
   const [internalSelected, setInternalSelected] = useState<Set<string>>(new Set());
@@ -257,6 +283,31 @@ export function DataTable<T>({
   // The search and filter bars always stay: a list opened on a default filter (drafts only) can be
   // empty while other filters have data, and the user needs the controls to change it.
   const hasBulkBar = Boolean(bulkAction && activeSelection && chosen > 0);
+
+  // Only the first column can be frozen; the checkbox column before it is pinned with it. A spacer
+  // column the width of the sidebar (`--shell-rail`) comes first, so the frozen cells stop at the
+  // sidebar's edge and the rest of the row keeps scrolling on under the frosted sidebar. The first
+  // real cell is then not `:first-child`, so it restates its padding.
+  const frozen = columns[0]?.frozen === true;
+  const showsTable = !list.isPending && !list.isError && rows.length > 0;
+  const scrollRef = useScrolledMarker<HTMLDivElement>(frozen && showsTable);
+  // `--shell-rail` is the floating sidebar plus the 0.75rem gap around it (see `--rail-offset`). The
+  // spacer ends at the sidebar's visible edge, not after the gap, so the frozen cells start right
+  // against the sidebar; they take the gap back as left padding, so their text stays at
+  // `--row-start`. With no sidebar (`--shell-rail` 0) both terms are 0.
+  const spacer =
+    "w-[max(0px,calc(var(--shell-rail)_-_0.75rem))] min-w-[max(0px,calc(var(--shell-rail)_-_0.75rem))] p-0";
+  const pin =
+    "pl-[calc(var(--gutter)_+_min(var(--shell-rail),0.75rem))] sm:sticky sm:left-[max(0px,calc(var(--shell-rail)_-_0.75rem))]";
+  // After the checkbox cell: the sidebar edge, the cell's padding and the 1rem box (no right padding).
+  const pinAfterBox = "sm:sticky sm:left-[calc(var(--shell-rail)+var(--gutter)+1rem)]";
+  const frozenHead = (i: number) =>
+    frozen && i === 0 && [activeSelection ? pinAfterBox : pin, "sm:z-20", frozenEdge];
+  const frozenCell = (i: number) =>
+    frozen && i === 0 && [activeSelection ? pinAfterBox : pin, "sm:z-10", frozenEdge];
+  // Background of a frozen cell (see `frozen-column.ts`).
+  const headAttr = (on: boolean) => (on ? frozenHeadAttr : undefined);
+  const bodyAttr = (on: boolean, selected: boolean) => (on ? frozenBody(selected) : undefined);
 
   return (
     <>
@@ -320,12 +371,22 @@ export function DataTable<T>({
             empty
           )
         ) : (
-          <div className="overflow-x-auto">
-            <table className={tableStyles.table}>
+          // The bottom padding is the horizontal scrollbar's room, so it doesn't cover the last row.
+          // It is always there, so rows don't move when the table starts to scroll. The table's bottom
+          // rule keeps that space from reading as part of the last row.
+          <div ref={scrollRef} className="group/scroll overflow-x-auto pb-3">
+            <table
+              className={clsx(tableStyles.table, "border-b border-zinc-200 dark:border-white/10")}
+            >
               <thead className={tableStyles.thead}>
                 <tr>
+                  {frozen && <th aria-hidden="true" className={spacer} />}
                   {activeSelection && (
-                    <th scope="col" className={clsx(tableStyles.th, "w-px pr-0!")}>
+                    <th
+                      scope="col"
+                      className={clsx(tableStyles.th, "w-px pr-0!", frozen && [pin, "sm:z-20"])}
+                      {...headAttr(frozen)}
+                    >
                       <SelectBox
                         label={messages.selectAll}
                         checked={chosen > 0 && chosen === selectableRows.length}
@@ -338,7 +399,7 @@ export function DataTable<T>({
                       />
                     </th>
                   )}
-                  {columns.map((column) => (
+                  {columns.map((column, i) => (
                     <th
                       key={column.id}
                       scope="col"
@@ -347,10 +408,12 @@ export function DataTable<T>({
                         column.align === "right" && "text-right",
                         column.hideBelow && hide[column.hideBelow],
                         column.narrow && "w-px pr-0!",
+                        frozenHead(i),
                         column.sortable &&
                           onSortChange &&
                           "group cursor-pointer select-none hover:text-zinc-700 dark:hover:text-zinc-200",
                       )}
+                      {...headAttr(frozen && i === 0)}
                       onClick={
                         column.sortable && onSortChange
                           ? () => handleSortClick(column.id)
@@ -376,14 +439,19 @@ export function DataTable<T>({
                   <tr
                     key={rowKey(row)}
                     className={clsx(
+                      "group/row",
                       activeSelection?.selected.has(rowKey(row))
                         ? "!bg-danger-50 hover:!bg-danger-100 dark:!bg-danger-500/10 dark:hover:!bg-danger-500/20"
                         : tableStyles.row,
                       rowClassName?.(row),
                     )}
                   >
+                    {frozen && <td aria-hidden="true" className={spacer} />}
                     {activeSelection && (
-                      <td className={clsx(tableStyles.td, "w-px pr-0!")}>
+                      <td
+                        className={clsx(tableStyles.td, "w-px pr-0!", frozen && [pin, "sm:z-10"])}
+                        {...bodyAttr(frozen, activeSelection.selected.has(rowKey(row)))}
+                      >
                         {(!canSelect || canSelect(row)) && (
                           <SelectBox
                             label={messages.selectRow}
@@ -393,7 +461,7 @@ export function DataTable<T>({
                         )}
                       </td>
                     )}
-                    {columns.map((column) => (
+                    {columns.map((column, i) => (
                       <td
                         key={column.id}
                         className={clsx(
@@ -401,6 +469,11 @@ export function DataTable<T>({
                           column.align === "right" && "text-right tabular-nums",
                           column.hideBelow && hide[column.hideBelow],
                           column.narrow && "w-px pr-0!",
+                          frozenCell(i),
+                        )}
+                        {...bodyAttr(
+                          frozen && i === 0,
+                          !!activeSelection?.selected.has(rowKey(row)),
                         )}
                       >
                         {column.cell(row)}

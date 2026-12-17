@@ -18,8 +18,16 @@ import {
 } from "@heroicons/react/16/solid";
 import clsx from "clsx";
 import { useMemo, useState } from "react";
+import { fieldSizes, type FieldSize } from "./field-size";
+import { seamlessBox, SeamlessWrap } from "./seamless";
 
-export type ComboOption = { value: string; label: string; description?: string };
+export type ComboOption = {
+  value: string;
+  label: string;
+  description?: string;
+  /** A small picture before the option (a logo, an avatar), about 20px; also shown once picked. */
+  media?: React.ReactNode;
+};
 
 type ComboboxFieldProps = {
   label: string;
@@ -48,6 +56,8 @@ type ComboboxFieldProps = {
   compact?: boolean;
   /** Borderless cell that fills a table cell edge to edge (implies `compact`). */
   seamless?: boolean;
+  /** Default `md`. `sm` implies `compact`; ignored when `seamless`. */
+  size?: FieldSize;
   /** Cap on locally filtered options shown at once (default 100); raise it for short fixed lists. */
   maxResults?: number;
   /** Pinned at the bottom of the open list, e.g. "Add new item". Receives what was typed so far. */
@@ -74,11 +84,12 @@ export function ComboboxField({
   autoFocus,
   compact: compactProp,
   seamless,
+  size = "md",
   maxResults = MAX_LOCAL_RESULTS,
   footer,
 }: ComboboxFieldProps) {
   const [query, setQuery] = useState("");
-  const compact = compactProp || seamless;
+  const compact = compactProp || seamless || size === "sm";
   const current = selected ?? options.find((option) => option.value === value) ?? null;
 
   const results = useMemo(() => {
@@ -112,40 +123,47 @@ export function ComboboxField({
           onSearch?.("");
         }}
       >
-        <div className="relative">
-          <ComboboxInput
-            autoComplete="off"
-            autoFocus={autoFocus}
-            aria-invalid={Boolean(error) || undefined}
-            placeholder={placeholder}
-            displayValue={(option: ComboOption | null) => option?.label ?? ""}
-            onChange={(event) => {
-              setQuery(event.target.value);
-              onSearch?.(event.target.value);
-              onTextChange?.(event.target.value);
-            }}
-            className={clsx(
-              seamless &&
-                "data-focus:ring-brand-600 data-invalid:ring-danger-500 dark:data-focus:ring-brand-400 block w-full rounded-none bg-transparent px-3 py-2 pr-9 text-sm text-zinc-900 placeholder:text-zinc-400 hover:bg-zinc-50 focus:outline-none data-focus:ring-2 data-focus:ring-inset data-invalid:ring-2 data-invalid:ring-inset dark:text-white dark:hover:bg-white/5",
-              !seamless &&
-                "block w-full rounded-lg bg-white pr-9 pl-3 text-sm text-zinc-900 shadow-xs ring-1 ring-zinc-300 ring-inset placeholder:text-zinc-400",
-              !seamless && (compact ? "py-1" : "loose:py-2.5 loose:pl-3.5 py-1.5 pl-3"),
-              !seamless &&
-                "data-focus:ring-brand-600 aria-invalid:ring-danger-500 focus:outline-none data-disabled:opacity-60 data-focus:ring-2",
-              !seamless &&
-                "dark:data-focus:ring-brand-400 dark:bg-white/5 dark:text-white dark:ring-white/10",
-              seamless &&
-                "aria-invalid:ring-danger-500 aria-invalid:ring-2 aria-invalid:ring-inset",
+        <SeamlessWrap on={seamless}>
+          <div className="relative">
+            {current?.media && (
+              <span className="pointer-events-none absolute inset-y-0 left-2.5 flex items-center">
+                {current.media}
+              </span>
             )}
-          />
-          <ComboboxButton className="absolute inset-y-0 right-0 grid w-9 place-items-center">
-            <ChevronUpDownIcon aria-hidden="true" className="size-4 text-zinc-400" />
-          </ComboboxButton>
-        </div>
+            <ComboboxInput
+              autoComplete="off"
+              autoFocus={autoFocus}
+              aria-invalid={Boolean(error) || undefined}
+              placeholder={placeholder}
+              displayValue={(option: ComboOption | null) => option?.label ?? ""}
+              onChange={(event) => {
+                setQuery(event.target.value);
+                onSearch?.(event.target.value);
+                onTextChange?.(event.target.value);
+              }}
+              className={clsx(
+                seamless && [seamlessBox, "pr-9"],
+                !seamless &&
+                  "block w-full rounded-lg bg-white pr-9 pl-3 text-zinc-900 shadow-xs ring-1 ring-zinc-300 ring-inset placeholder:text-zinc-400",
+                !seamless && (compact && size === "md" ? "py-1 text-sm" : fieldSizes[size]),
+                !seamless && !compact && !current?.media && "loose:pl-3.5 pl-3",
+                // Room for the picked option's picture.
+                Boolean(current?.media) && "pl-10!",
+                !seamless &&
+                  "data-focus:ring-brand-600 aria-invalid:ring-danger-500 focus:outline-none data-disabled:opacity-60 data-focus:ring-2",
+                !seamless &&
+                  "dark:data-focus:ring-brand-400 dark:bg-white/5 dark:text-white dark:ring-white/10",
+              )}
+            />
+            <ComboboxButton className="absolute inset-y-0 right-0 grid w-9 place-items-center">
+              <ChevronUpDownIcon aria-hidden="true" className="size-4 text-zinc-400" />
+            </ComboboxButton>
+          </div>
+        </SeamlessWrap>
         <ComboboxOptions
           anchor="bottom start"
           transition
-          className="z-50 max-h-64 w-(--input-width) min-w-56 overflow-auto rounded-xl bg-white p-1 shadow-lg ring-1 ring-zinc-900/5 transition duration-100 ease-out [--anchor-gap:6px] focus:outline-none data-closed:opacity-0 dark:bg-zinc-900 dark:ring-white/10"
+          className="z-50 max-h-64 w-max max-w-[min(32rem,calc(100vw-1rem))] min-w-[max(14rem,var(--input-width))] overflow-auto rounded-xl bg-white p-1 shadow-lg ring-1 ring-zinc-900/5 transition duration-100 ease-out [--anchor-gap:6px] focus:outline-none data-closed:opacity-0 dark:bg-zinc-900 dark:ring-white/10"
         >
           {results.length === 0 && (
             <p className="px-2.5 py-2 text-sm text-zinc-500 dark:text-zinc-400">
@@ -162,6 +180,7 @@ export function ComboboxField({
                 aria-hidden="true"
                 className="text-brand-600 dark:text-brand-400 invisible mt-0.5 size-4 shrink-0 group-data-selected:visible"
               />
+              {option.media && <span className="flex shrink-0 self-center">{option.media}</span>}
               <span className="min-w-0">
                 <span className="block truncate group-data-selected:font-medium">
                   {option.label}

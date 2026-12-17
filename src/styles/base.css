@@ -41,3 +41,90 @@
   inherits: true;
   initial-value: 0px;
 }
+
+/*
+ * Side push: room a panel docked beside the sidebar (the attachment preview) takes from the page.
+ * The shell adds it to the content's left padding, so the breadcrumbs, banners and page all move
+ * right of the panel. 0 unless a panel sets it on <html>. Registered as a length so it animates
+ * like `--shell-rail`; no easing while a panel edge is dragged (`data-panel-resizing`), so the
+ * page follows the pointer.
+ */
+@property --side-push {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
+/* `--shell-motion`: set while the attachment preview opens or closes, to move slower. */
+:root {
+  transition: --side-push var(--shell-motion, 200ms) cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+:root[data-panel-resizing] {
+  transition: none;
+}
+
+/*
+ * Attachment preview width. `--preview-width` is what the user dragged (unset: the default); the
+ * panel and the push both use `--preview-w`, kept between 24rem and 60% of the window.
+ */
+:root {
+  --preview-w: clamp(24rem, var(--preview-width, min(46rem, 44vw)), 60vw);
+}
+
+/*
+ * Frozen table cells (`data-frozen`, see `components/frozen-column.ts`). Opaque: a sticky cell must
+ * hide what scrolls under it. Host only, so no extension build can carry stale copies. Dark values
+ * are what lies under the table (`--table-base`, set by sections and cards; else the page) with the
+ * table's white/5 and the row tint mixed into one solid colour. Each light rule is followed by its
+ * dark twin of the same specificity, and hover comes last, so the later state wins.
+ */
+@layer base {
+  [data-frozen] {
+    background-color: var(--frozen-bg);
+  }
+  [data-frozen="head"] {
+    --frozen-bg: var(--color-zinc-50);
+    @variant dark {
+      --frozen-bg: color-mix(in oklab, var(--table-base, var(--color-zinc-950)), white 10%);
+    }
+  }
+  [data-frozen="body"] {
+    --frozen-bg: var(--color-white);
+    @variant dark {
+      --frozen-bg: color-mix(in oklab, var(--table-base, var(--color-zinc-950)), white 5%);
+    }
+  }
+  tr:nth-child(odd) > [data-frozen="body"] {
+    --frozen-bg: var(--color-zinc-50);
+    @variant dark {
+      --frozen-bg: color-mix(in oklab, var(--table-base, var(--color-zinc-950)), white 7%);
+    }
+  }
+  [data-frozen="selected"] {
+    --frozen-bg: var(--color-danger-50);
+    @variant dark {
+      --frozen-bg: color-mix(
+        in oklab,
+        var(--table-base, var(--color-zinc-950)),
+        var(--color-danger-500) 10%
+      );
+    }
+  }
+  tr:hover > [data-frozen="body"] {
+    --frozen-bg: var(--color-zinc-100);
+    @variant dark {
+      --frozen-bg: color-mix(in oklab, var(--table-base, var(--color-zinc-950)), white 11%);
+    }
+  }
+  tr:hover > [data-frozen="selected"] {
+    --frozen-bg: var(--color-danger-100);
+    @variant dark {
+      --frozen-bg: color-mix(
+        in oklab,
+        var(--table-base, var(--color-zinc-950)),
+        var(--color-danger-500) 20%
+      );
+    }
+  }
+}
