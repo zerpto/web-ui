@@ -27,7 +27,10 @@ export function PageContainer({
 
 export type PageHeaderProps = {
   title: string;
-  description?: string;
+  /** Under the title (beside it from `lg`). May hold a link, e.g. to the document's party. */
+  description?: React.ReactNode;
+  /** Right after the title, on the same line: the record's status (`<Badge dot>`). */
+  badge?: React.ReactNode;
   actions?: React.ReactNode;
   icon?: React.ComponentType<React.SVGProps<SVGSVGElement>> | null;
 };
@@ -36,22 +39,25 @@ export type PageHeaderProps = {
  * Title row for app pages. The icon before the title is the host's menu icon for the page
  * (`UiProvider`'s `pageIcon`); pass `icon` to override it, or `icon={null}` for none.
  */
-export function PageHeader({ title, description, actions, icon }: PageHeaderProps) {
+export function PageHeader({ title, description, badge, actions, icon }: PageHeaderProps) {
   const { pageIcon } = useUi();
   const Icon = icon === undefined ? pageIcon : icon;
   return (
     <div className="my-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
       {/* From `lg` the description sits right of the title and wraps there; below, it goes under it. */}
       <div className="min-w-0 lg:flex lg:flex-1 lg:items-center lg:gap-6">
-        <h1 className="flex items-center gap-2.5 text-2xl font-semibold tracking-tight text-zinc-900 lg:shrink-0 dark:text-white">
-          {Icon && (
-            <Icon
-              aria-hidden="true"
-              className="text-brand-600 dark:text-brand-400 size-6 shrink-0"
-            />
-          )}
-          <span className="min-w-0">{title}</span>
-        </h1>
+        <div className="flex min-w-0 items-center gap-3 lg:shrink-0">
+          <h1 className="flex items-center gap-2.5 text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white">
+            {Icon && (
+              <Icon
+                aria-hidden="true"
+                className="text-brand-600 dark:text-brand-400 size-6 shrink-0"
+              />
+            )}
+            <span className="min-w-0">{title}</span>
+          </h1>
+          {badge && <div className="flex shrink-0 items-center">{badge}</div>}
+        </div>
         {description && (
           <p className="mt-1 text-sm text-zinc-600 lg:mt-0 lg:max-w-2xl dark:text-zinc-400">
             {description}

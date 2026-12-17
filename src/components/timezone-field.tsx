@@ -13,6 +13,7 @@ import {
 import { CheckIcon, ChevronUpDownIcon, ExclamationCircleIcon } from "@heroicons/react/16/solid";
 import clsx from "clsx";
 import { useMemo, useState } from "react";
+import { fieldSizes, type FieldSize } from "./field-size";
 
 const MAX_RESULTS = 50;
 
@@ -27,10 +28,19 @@ type TimezoneFieldProps = {
   onChange: (value: string) => void;
   placeholder?: string;
   error?: string;
+  /** Default `md`. */
+  size?: FieldSize;
 };
 
 /** Searchable IANA timezone picker (Headless UI Combobox). */
-export function TimezoneField({ label, value, onChange, placeholder, error }: TimezoneFieldProps) {
+export function TimezoneField({
+  label,
+  value,
+  onChange,
+  placeholder,
+  error,
+  size = "md",
+}: TimezoneFieldProps) {
   const [query, setQuery] = useState("");
   const zones = useMemo(() => allTimezones(), []);
 
@@ -58,7 +68,8 @@ export function TimezoneField({ label, value, onChange, placeholder, error }: Ti
             displayValue={(zone: string) => zone?.replaceAll("_", " ") ?? ""}
             onChange={(event) => setQuery(event.target.value)}
             className={clsx(
-              "loose:py-2.5 loose:pr-10 loose:pl-3.5 block w-full rounded-lg bg-white py-1.5 pr-9 pl-3 text-sm text-zinc-900 shadow-xs ring-1 ring-zinc-300 ring-inset placeholder:text-zinc-400",
+              "loose:pr-10 loose:pl-3.5 block w-full rounded-lg bg-white pr-9 pl-3 text-zinc-900 shadow-xs ring-1 ring-zinc-300 ring-inset placeholder:text-zinc-400",
+              fieldSizes[size],
               "data-focus:ring-brand-600 aria-invalid:ring-danger-500 focus:outline-none data-focus:ring-2",
               "dark:data-focus:ring-brand-400 dark:bg-white/5 dark:text-white dark:ring-white/10",
             )}
@@ -70,7 +81,7 @@ export function TimezoneField({ label, value, onChange, placeholder, error }: Ti
         <ComboboxOptions
           anchor="bottom start"
           transition
-          className="z-50 max-h-64 w-(--input-width) overflow-auto rounded-xl bg-white p-1 shadow-lg ring-1 ring-zinc-900/5 transition duration-100 ease-out [--anchor-gap:6px] empty:invisible focus:outline-none data-closed:opacity-0 dark:bg-zinc-900 dark:ring-white/10"
+          className="z-50 max-h-64 w-max max-w-[min(32rem,calc(100vw-1rem))] min-w-(--input-width) overflow-auto rounded-xl bg-white p-1 whitespace-nowrap shadow-lg ring-1 ring-zinc-900/5 transition duration-100 ease-out [--anchor-gap:6px] empty:invisible focus:outline-none data-closed:opacity-0 dark:bg-zinc-900 dark:ring-white/10"
         >
           {results.map((zone) => (
             <ComboboxOption

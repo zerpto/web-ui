@@ -53,7 +53,22 @@ export type ExtensionRoutesProps = {
   navigate: ExtensionNavigate;
   Link: ComponentType<ExtensionLinkProps>;
   apiFetch: ExtensionApiFetch;
+  /**
+   * Replaces the host's breadcrumb trail after "Dashboard" (the host guesses it from the URL, which
+   * shows a raw id on a record page). `null` goes back to the guess. The host clears it when the
+   * extension unmounts. Optional: an older host doesn't pass it.
+   */
+  setBreadcrumbs?: ExtensionSetBreadcrumbs;
+  /** Shows a short, self-dismissing notice (a toast): "saved", "created". Optional, like above. */
+  notify?: ExtensionNotify;
 };
+
+/** One step of the breadcrumb trail. Without `href` it is not a link (a group, or the current page). */
+export type ExtensionCrumb = { label: string; href?: string };
+
+export type ExtensionSetBreadcrumbs = (crumbs: ExtensionCrumb[] | null) => void;
+
+export type ExtensionNotify = (message: string, tone?: "success" | "error" | "info") => void;
 
 /** What `loadRemote("<remote name>/Routes")` resolves to. */
 export type ExtensionRoutesModule = {

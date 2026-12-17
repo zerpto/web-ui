@@ -3,6 +3,7 @@
 import { Description, Field, Label, Textarea } from "@headlessui/react";
 import { ExclamationCircleIcon } from "@heroicons/react/16/solid";
 import clsx from "clsx";
+import { seamlessBox, SeamlessWrap } from "./seamless";
 
 type TextAreaFieldProps = Omit<React.ComponentProps<"textarea">, "className"> & {
   label?: string;
@@ -33,19 +34,20 @@ export function TextAreaField({
           {label}
         </Label>
       )}
-      <Textarea
-        autoComplete="off"
-        {...props}
-        rows={rows}
-        invalid={Boolean(error)}
-        className={clsx(
-          "data-focus:ring-brand-600 data-invalid:ring-danger-500 dark:data-focus:ring-brand-400 block w-full text-sm text-zinc-900 placeholder:text-zinc-400 focus:outline-none dark:text-white",
-          seamless
-            ? // `field-sizing: content` makes the box grow with its text, so long text is never hidden.
-              "field-sizing-content resize-none rounded-none bg-transparent px-3 py-2 hover:bg-zinc-50 data-focus:ring-2 data-focus:ring-inset data-invalid:ring-2 data-invalid:ring-inset dark:hover:bg-white/5"
-            : "loose:px-3.5 loose:py-2.5 resize-y rounded-lg bg-white px-3 py-1.5 shadow-xs ring-1 ring-zinc-300 ring-inset data-focus:ring-2 dark:bg-white/5 dark:ring-white/10 dark:placeholder:text-zinc-500",
-        )}
-      />
+      <SeamlessWrap on={seamless}>
+        <Textarea
+          autoComplete="off"
+          {...props}
+          rows={rows}
+          invalid={Boolean(error)}
+          className={clsx(
+            seamless
+              ? // `field-sizing: content` makes the box grow with its text, so long text is never hidden.
+                [seamlessBox, "field-sizing-content resize-none pr-2"]
+              : "data-focus:ring-brand-600 data-invalid:ring-danger-500 dark:data-focus:ring-brand-400 loose:px-3.5 loose:py-2.5 block w-full resize-y rounded-lg bg-white px-3 py-1.5 text-sm text-zinc-900 shadow-xs ring-1 ring-zinc-300 ring-inset placeholder:text-zinc-400 focus:outline-none data-focus:ring-2 dark:bg-white/5 dark:text-white dark:ring-white/10 dark:placeholder:text-zinc-500",
+          )}
+        />
+      </SeamlessWrap>
       {error ? (
         <Description
           role="alert"
