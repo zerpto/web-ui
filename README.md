@@ -150,6 +150,9 @@ dialCode: "62" }`). While it is empty the picker is off.
 - **`compact`** (default false) is for table cells: label screen-reader only, size `sm` unless
   `size` is given, a narrow picker (its list keeps its width), no hint, and no printed error (danger
   ring, `title`, `aria-invalid` and an sr-only description instead). It never overflows its cell.
+- **`seamless`** (default false) is for `EditableTable` cells, like `TextField` and `SelectField`
+  with `seamless`: it fills the cell edge to edge with the filled background and no border, and a
+  brand or red inset ring shows focus or an error. It implies `compact`; `size` is ignored.
 
 Texts: `phoneCountry` (the picker's screen-reader label), `phoneNoCountries`.
 
