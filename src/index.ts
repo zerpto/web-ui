@@ -11,6 +11,7 @@ export * from "./components/combobox-field";
 export * from "./components/confirm-dialog";
 export * from "./components/copy-button";
 export * from "./components/data-table";
+export * from "./components/date-field";
 export * from "./components/activity-log";
 export * from "./components/detail";
 export * from "./components/document";

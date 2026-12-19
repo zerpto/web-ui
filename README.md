@@ -29,7 +29,7 @@ pnpm lint
 | `@zerpto/ui/theme.css`     | Tokens and the `dark` / `loose` variants alone (included by both entries).                                                       |
 
 Components: `Alert`, `Badge`, `Button`, `ButtonGroup`, `buttonStyles`, `CheckboxField`,
-`ComboboxField`, `ConfirmDialog`, `CopyButton`, `DataTable`, `TableFrame`, `tableStyles`, `EditableTable`, `TableTotals`,
+`ComboboxField`, `ConfirmDialog`, `CopyButton`, `DataTable`, `DateField`, `TableFrame`, `tableStyles`, `EditableTable`, `TableTotals`,
 `Section` (with its parts), `DetailSection`, `DetailMeta`, `DetailSplit`, `DetailStats`,
 `detailStyles`, `Dialog`, `DialogActions`, `ExtensionScope`, `useExtensionScope`, `PageContainer`,
 `PageHeader`, `PageFooter`, `SettingsSection`, `Card`, `EmptyState`, `QueryError`,
@@ -74,7 +74,7 @@ host's colours. A standalone extension run has no `host.css`, so its frozen cell
 
 ### Field sizes
 
-`TextField`, `PasswordField`, `PhoneField`, `SearchField`, `SelectField`, `ComboboxField` and `TimezoneField` take
+`TextField`, `PasswordField`, `PhoneField`, `DateField`, `SearchField`, `SelectField`, `ComboboxField` and `TimezoneField` take
 `size`: `sm` (filter bars), `md` (default) or `lg`. Except on `SearchField` and `TimezoneField`, `sm`
 also hides the label visually, and `seamless` cells ignore `size`. `SearchField` is
 monospace and fills its container; for the built-in search of `DataTable` use `searchSize`.
@@ -134,6 +134,35 @@ either style: `1,234.50`, `1.234,50`, `1234.5`; a single separator followed by e
 
 `TextField` gained `prefix`: fixed text inside the field on the left (replaces `icon`), part of the
 field's description for screen readers.
+
+### `DateField`
+
+A date picker in place of `<input type="date">`, drawn like `TextField`. Built on React Aria
+(`react-aria-components`, a dependency of this package; Headless UI has no date picker).
+
+- **Type or pick:** type the day, month and year (Tab moves between them, arrow keys step), or open
+  the calendar with the icon. The calendar has a **Today** button.
+- **Display:** `19-12-2026` in both languages. Month and weekday names follow `locale` from
+  `UiProvider`.
+- **Value:** a `YYYY-MM-DD` string in and out (`""` once cleared), the same as `type="date"`, so
+  schemas don't change. It is controlled: use `Controller` with react-hook-form. `ref` focuses the
+  first part of the date, so a form focuses it on error.
+- **Props:** `min` and `max` (`YYYY-MM-DD`) limit the pickable days. It also takes `error`, `hint`,
+  `disabled`, `required`, `autoFocus`, `name`, and the visual modes `compact`, `seamless` (table
+  cells) and `size`.
+- **Texts:** `today`.
+
+```tsx
+<DateField label="Order date" value={values.orderDate} onChange={(orderDate) => set({ orderDate })} />
+
+<Controller
+  control={control}
+  name="dueDate"
+  render={({ field, fieldState }) => (
+    <DateField label="Due date" {...field} error={fieldState.error?.message} />
+  )}
+/>
+```
 
 ### `PhoneField`
 
@@ -430,11 +459,14 @@ turbopack: {
     "@headlessui/react": "./node_modules/@headlessui/react",
     "@heroicons/react/*": "./node_modules/@heroicons/react/*",
     clsx: "./node_modules/clsx",
+    "react-aria-components": "./node_modules/react-aria-components",
+    "@internationalized/date": "./node_modules/@internationalized/date",
   },
 },
 ```
 
-The aliases are required: without them the bundle holds two copies of Headless UI.
+The aliases are required: without them the bundle holds two copies of Headless UI. React Aria
+(`DateField`) is a dependency of this package; alias it too when the app has its own copy.
 
 Global stylesheet:
 
