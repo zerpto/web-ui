@@ -147,6 +147,10 @@ dialCode: "62" }`). While it is empty the picker is off.
 - **The host checks and joins:** for example no leading `0` (the country code replaces it), then
   `+${dialCode}${digits}` for the API.
 
+- **`compact`** (default false) is for table cells: label screen-reader only, size `sm` unless
+  `size` is given, a narrow picker (its list keeps its width), no hint, and no printed error (danger
+  ring, `title`, `aria-invalid` and an sr-only description instead). It never overflows its cell.
+
 Texts: `phoneCountry` (the picker's screen-reader label), `phoneNoCountries`.
 
 ```tsx

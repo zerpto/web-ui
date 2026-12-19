@@ -38,8 +38,15 @@ export type PhoneFieldProps = Omit<
   onCountryChange: (code: string) => void;
   error?: string;
   hint?: React.ReactNode;
-  /** Default `md`. */
+  /** Default `md`, or `sm` when `compact`. */
   size?: FieldSize;
+  /**
+   * Table cell variant. One tight box: the `label` stays for screen readers only, the picker is
+   * narrow (its list keeps its normal width), there is no hint, and the error is not printed: the
+   * box gets the danger ring and a `title`, the number gets `aria-invalid`, and a screen-reader-only
+   * description announces the text. Default false.
+   */
+  compact?: boolean;
 };
 
 const MAX_RESULTS = 100;
@@ -52,6 +59,8 @@ const digitsOf = (text: string) => text.replace(/[^\d]/g, "");
  * `register("…")` works on it; the country is controlled (`country`, `onCountryChange`). It only
  * draws: the host loads `countries`, checks the number (for example, no leading `0` since the
  * country code replaces it) and joins the two into the form the API wants (`+62812…`).
+ *
+ * `compact` fits it into a table cell (see `PhoneFieldProps.compact`).
  */
 export function PhoneField({
   label,
@@ -60,11 +69,13 @@ export function PhoneField({
   onCountryChange,
   error,
   hint,
-  size = "md",
+  size,
+  compact = false,
   disabled,
   ...props
 }: PhoneFieldProps) {
   const { messages } = useUi();
+  const fieldSize: FieldSize = size ?? (compact ? "sm" : "md");
   const [query, setQuery] = useState("");
   const current = countries.find((option) => option.code === country) ?? null;
 
@@ -83,18 +94,29 @@ export function PhoneField({
   }, [countries, query]);
 
   return (
-    <Field className="loose:space-y-1.5 space-y-1" disabled={disabled}>
-      <Label className="loose:text-sm text-[13px] font-medium text-zinc-900 dark:text-zinc-100">
+    <Field
+      className={clsx(compact ? "min-w-0" : "loose:space-y-1.5 space-y-1")}
+      disabled={disabled}
+    >
+      <Label
+        className={
+          compact
+            ? "sr-only"
+            : "loose:text-sm text-[13px] font-medium text-zinc-900 dark:text-zinc-100"
+        }
+      >
         {label}
       </Label>
 
       {/* One box around both parts: it takes the focus ring of whichever part has focus. */}
       <div
+        title={compact && error ? error : undefined}
         className={clsx(
           "flex rounded-lg bg-white shadow-xs ring-1 ring-zinc-300 transition-shadow ring-inset focus-within:ring-2 dark:bg-white/5 dark:ring-white/10",
           error
             ? "ring-danger-500! dark:ring-danger-400!"
             : "focus-within:ring-brand-600 dark:focus-within:ring-brand-400",
+          compact && "min-w-0",
           disabled && "opacity-60",
         )}
       >
@@ -114,11 +136,17 @@ export function PhoneField({
               displayValue={(option: PhoneCountry | null) => (option ? `+${option.dialCode}` : "")}
               onChange={(event) => setQuery(event.target.value)}
               className={clsx(
-                "loose:pl-3.5 block w-20 rounded-l-lg bg-transparent pr-7 pl-3 text-zinc-900 tabular-nums placeholder:text-zinc-400 focus:outline-none data-disabled:cursor-not-allowed dark:text-white dark:placeholder:text-zinc-500",
-                fieldSizes[size],
+                "block rounded-l-lg bg-transparent text-zinc-900 tabular-nums placeholder:text-zinc-400 focus:outline-none data-disabled:cursor-not-allowed dark:text-white dark:placeholder:text-zinc-500",
+                compact ? "w-16 pr-6 pl-2" : "loose:pl-3.5 w-20 pr-7 pl-3",
+                fieldSizes[fieldSize],
               )}
             />
-            <ComboboxButton className="absolute inset-y-0 right-0 grid w-7 place-items-center">
+            <ComboboxButton
+              className={clsx(
+                "absolute inset-y-0 right-0 grid place-items-center",
+                compact ? "w-6" : "w-7",
+              )}
+            >
               <ChevronUpDownIcon aria-hidden="true" className="size-4 text-zinc-400" />
             </ComboboxButton>
             <ComboboxOptions
@@ -161,14 +189,22 @@ export function PhoneField({
           autoComplete="tel-national"
           {...props}
           invalid={Boolean(error)}
+          aria-invalid={error ? true : undefined}
           className={clsx(
-            "loose:px-3.5 block w-full min-w-0 flex-1 rounded-r-lg bg-transparent px-3 text-zinc-900 tabular-nums placeholder:text-zinc-400 focus:outline-none data-disabled:cursor-not-allowed dark:text-white dark:placeholder:text-zinc-500",
-            fieldSizes[size],
+            "block w-full min-w-0 flex-1 rounded-r-lg bg-transparent text-zinc-900 tabular-nums placeholder:text-zinc-400 focus:outline-none data-disabled:cursor-not-allowed dark:text-white dark:placeholder:text-zinc-500",
+            compact ? "px-2" : "loose:px-3.5 px-3",
+            fieldSizes[fieldSize],
           )}
         />
       </div>
 
-      {error ? (
+      {compact ? (
+        error ? (
+          <Description role="alert" className="sr-only">
+            {error}
+          </Description>
+        ) : null
+      ) : error ? (
         <Description
           role="alert"
           className="text-danger-700 dark:text-danger-400 flex items-center gap-1.5 text-sm"
