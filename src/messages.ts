@@ -26,6 +26,8 @@ export type UiMessages = {
   /** Screen-reader label of `PhoneField`'s country code picker. */
   phoneCountry: string;
   phoneNoCountries: string;
+  /** `DateField`'s calendar: picks today. */
+  today: string;
 
   // Document pages (`DocumentPage`, `FlowBar`, `PartyLine`, `PeopleSteps`).
   print: string;
@@ -122,6 +124,7 @@ export const uiMessages: Record<"en" | "id", UiMessages> = {
     removeLine: "Remove line",
     phoneCountry: "Country code",
     phoneNoCountries: "No country found",
+    today: "Today",
     print: "Print",
     moreActions: "More actions",
     flowLabel: "Document flow",
@@ -212,6 +215,7 @@ export const uiMessages: Record<"en" | "id", UiMessages> = {
     removeLine: "Hapus baris",
     phoneCountry: "Kode negara",
     phoneNoCountries: "Negara tidak ditemukan",
+    today: "Hari ini",
     print: "Cetak",
     moreActions: "Tindakan lain",
     flowLabel: "Alur dokumen",
